@@ -17,6 +17,15 @@ public class StudentService {
 
     // Create
     public Student saveStudent(Student student) {
+
+        if (student.getName() == null || student.getName().isEmpty()) {
+            throw new RuntimeException("Student name cannot be empty");
+        }
+
+        if (student.getAge() <= 0) {
+            throw new RuntimeException("Invalid age");
+        }
+
         return repository.save(student);
     }
 
@@ -27,16 +36,27 @@ public class StudentService {
 
     // Read By Id
     public Student getStudentById(int id) {
-        return repository.findById(id).orElse(null);
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Student not found with id: " + id));
     }
 
     // Update
-    public Student updateStudent(Student student) {
-        return repository.save(student);
+    public Student updateStudent(int id, Student newStudent) {
+
+        Student existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Student not found"));
+
+        existing.setName(newStudent.getName());
+        existing.setAge(newStudent.getAge());
+
+        return repository.save(existing);
     }
 
-    // Delete
     public void deleteStudent(int id) {
-        repository.deleteById(id);
+
+        Student student = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Student not found"));
+
+        repository.delete(student);
     }
 }
