@@ -1,5 +1,6 @@
 package com.example.student_management.controller;
 
+import com.example.student_management.ApiResponse.ApiResponse;
 import com.example.student_management.dto.StudentRequestDTO;
 import com.example.student_management.dto.StudentResponseDTO;
 import com.example.student_management.service.StudentService;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
 
 @RestController
 @RequestMapping("/students")
@@ -25,74 +27,155 @@ public class StudentController {
 
     // Create Student
     @PostMapping
-    public ResponseEntity<StudentResponseDTO> createStudent(
-            @Valid @RequestBody StudentRequestDTO studentRequestDTO) {
+    public ResponseEntity<ApiResponse<StudentResponseDTO>> createStudent(@Valid @RequestBody StudentRequestDTO dto) {
 
-        StudentResponseDTO savedStudent = studentService.saveStudent(studentRequestDTO);
+        StudentResponseDTO student = studentService.saveStudent(dto);
+
+        ApiResponse<StudentResponseDTO> response = new ApiResponse<>(
+                true,
+                "Student created successfully", student);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(savedStudent);
+                .body(response);
+    }
+
+    // Post student with bulk
+    @PostMapping("/bulk")
+    public ResponseEntity<List<StudentResponseDTO>> saveStudents(
+            @Valid @RequestBody List<StudentRequestDTO> students) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(studentService.saveStudents(students));
     }
 
     // Get All Students
     @GetMapping
-    public ResponseEntity<List<StudentResponseDTO>> getAllStudents() {
+    public ResponseEntity<ApiResponse<Page<StudentResponseDTO>>> getStudents(
 
-        return ResponseEntity.ok(studentService.getAllStudents());
+            @RequestParam(defaultValue = "0") int page,
+
+            @RequestParam(defaultValue = "5") int size,
+
+            @RequestParam(defaultValue = "id") String sortBy,
+
+            @RequestParam(defaultValue = "asc") String direction) {
+
+        Page<StudentResponseDTO> students = studentService.getStudentsWithPagination(
+                page,
+                size,
+                sortBy,
+                direction);
+
+        ApiResponse<Page<StudentResponseDTO>> response = new ApiResponse<>(
+                true,
+                "Students fetched successfully",
+                students);
+
+        return ResponseEntity.ok(response);
     }
 
     // Get Student By ID
-    @GetMapping("/{id}")
-    public ResponseEntity<StudentResponseDTO> getStudentById(
-            @PathVariable int id) {
+    @GetMapping("/{id: \\d+}")
+    public ResponseEntity<ApiResponse<StudentResponseDTO>> getStudentById(@PathVariable int id) {
 
-        return ResponseEntity.ok(
-                studentService.getStudentById(id));
+        StudentResponseDTO student = studentService.getStudentById(id);
+
+        ApiResponse<StudentResponseDTO> response = new ApiResponse<>(true, "Student fetched successfully", student);
+
+        return ResponseEntity.ok(response);
     }
 
     // Update Student
     @PutMapping("/{id}")
-    public ResponseEntity<StudentResponseDTO> updateStudent(
+    public ResponseEntity<ApiResponse<StudentResponseDTO>> updateStudent(
             @PathVariable int id,
             @Valid @RequestBody StudentRequestDTO dto) {
 
-        return ResponseEntity.ok(
-                studentService.updateStudent(id, dto));
+        StudentResponseDTO student = studentService.updateStudent(id, dto);
+
+        ApiResponse<StudentResponseDTO> response = new ApiResponse<>(true, "Student updated successfully", student);
+
+        return ResponseEntity.ok(response);
     }
 
     // Delete Student
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteStudent(
-            @PathVariable int id) {
+    public ResponseEntity<ApiResponse<String>> deleteStudent(@PathVariable int id) {
 
         studentService.deleteStudent(id);
 
-        return ResponseEntity.ok("Student deleted successfully");
+        ApiResponse<String> response = new ApiResponse<>(
+                true,
+                "Student deleted successfully",
+                null);
+
+        return ResponseEntity.ok(response);
     }
 
     // Get Student Count
     @GetMapping("/count")
-    public ResponseEntity<Long> getStudentCount() {
+    public ResponseEntity<ApiResponse<Long>> getStudentCount() {
 
-        return ResponseEntity.ok(studentService.getStudentCount());
+        ApiResponse<Long> response = new ApiResponse<>(true, "Student count fetched", studentService.getStudentCount());
+
+        return ResponseEntity.ok(response);
     }
 
     // Check If Student Exists
     @GetMapping("/exists/{id}")
-    public ResponseEntity<Boolean> studentExists(
+    public ResponseEntity<ApiResponse<Boolean>> studentExists(
             @PathVariable int id) {
 
-        return ResponseEntity.ok(
+        ApiResponse<Boolean> response = new ApiResponse<>(true, "Student existence checked",
                 studentService.studentExists(id));
+
+        return ResponseEntity.ok(response);
     }
 
     // Get Multiple Students By IDs
     @PostMapping("/multiple")
-    public ResponseEntity<List<StudentResponseDTO>> getStudentsByIds(
+    public ResponseEntity<ApiResponse<List<StudentResponseDTO>>> getStudentsByIds(
             @RequestBody List<Integer> ids) {
 
-        return ResponseEntity.ok(
-                studentService.getStudentsByIds(ids));
+        List<StudentResponseDTO> students = studentService.getStudentsByIds(ids);
+
+        ApiResponse<List<StudentResponseDTO>> response = new ApiResponse<>(true, "Students fetched successfully",
+                students);
+
+        return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/email/{email}")
+    public ResponseEntity<StudentResponseDTO> getStudentByEmail(
+            @PathVariable String email) {
+
+        return ResponseEntity.ok(
+                studentService.getStudentByEmail(email));
+    }
+
+    @GetMapping("/course/{course}")
+    public ResponseEntity<List<StudentResponseDTO>> getStudentsByCourse(
+            @PathVariable String course) {
+
+        return ResponseEntity.ok(
+                studentService.getStudentsByCourse(course));
+    }
+
+    @GetMapping("/age/{age}")
+    public ResponseEntity<List<StudentResponseDTO>> getStudentsOlderThan(
+            @PathVariable int age) {
+
+        return ResponseEntity.ok(
+                studentService.getStudentsOlderThan(age));
+    }
+
+    @GetMapping("/search/{name}")
+    public ResponseEntity<List<StudentResponseDTO>> searchStudentsByName(
+            @PathVariable String name) {
+
+        return ResponseEntity.ok(
+                studentService.searchStudentsByName(name));
+    }
+
 }

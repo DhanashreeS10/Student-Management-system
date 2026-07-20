@@ -10,8 +10,14 @@ import com.example.student_management.repository.StudentRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class StudentService {
@@ -20,7 +26,7 @@ public class StudentService {
     private final BCryptPasswordEncoder passwordEncoder;
 
     public StudentService(StudentRepository repository,
-                          BCryptPasswordEncoder passwordEncoder) {
+            BCryptPasswordEncoder passwordEncoder) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -58,8 +64,7 @@ public class StudentService {
     public StudentResponseDTO getStudentById(int id) {
 
         Student student = repository.findById(id)
-                .orElseThrow(() ->
-                        new StudentNotFoundException("Student not found with id: " + id));
+                .orElseThrow(() -> new StudentNotFoundException("Student not found with id: " + id));
 
         return mapToResponse(student);
     }
@@ -68,8 +73,7 @@ public class StudentService {
     public StudentResponseDTO updateStudent(int id, StudentRequestDTO dto) {
 
         Student existing = repository.findById(id)
-                .orElseThrow(() ->
-                        new StudentNotFoundException("Student not found with id: " + id));
+                .orElseThrow(() -> new StudentNotFoundException("Student not found with id: " + id));
 
         // Check duplicate email only if email is changed
         if (!existing.getEmail().equals(dto.getEmail())
@@ -133,5 +137,83 @@ public class StudentService {
         response.setCourse(student.getCourse());
 
         return response;
+    }
+
+    public StudentResponseDTO getStudentByEmail(String email) {
+
+        Student student = repository.findByEmail(email)
+                .orElseThrow(() -> new StudentNotFoundException("Student not found with email: " + email));
+
+        return mapToResponse(student);
+    }
+
+    public List<StudentResponseDTO> getStudentsByCourse(String course) {
+
+        return repository.findByCourse(course)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<StudentResponseDTO> getStudentsOlderThan(int age) {
+
+        return repository.findByAgeGreaterThan(age)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<StudentResponseDTO> searchStudentsByName(String name) {
+
+        return repository.findByNameContaining(name)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<StudentResponseDTO> saveStudents(List<StudentRequestDTO> dtos) {
+
+        List<Student> students = new ArrayList<>();
+
+        for (StudentRequestDTO dto : dtos) {
+
+            if (repository.existsByEmail(dto.getEmail())) {
+                throw new EmailAlreadyExistsException(
+                        "Email already exists: " + dto.getEmail());
+            }
+
+            Student student = new Student();
+
+            student.setName(dto.getName());
+            student.setAge(dto.getAge());
+            student.setEmail(dto.getEmail());
+            student.setcourse(dto.getCourse());
+            student.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+            students.add(student);
+        }
+
+        List<Student> savedStudents = repository.saveAll(students);
+
+        return savedStudents.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    // Pagination and Sorting
+    public Page<StudentResponseDTO> getStudentsWithPagination(
+            int page,
+            int size,
+            String sortBy,
+            String direction) {
+
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        return repository.findAll(pageable)
+                .map(this::mapToResponse);
     }
 }
