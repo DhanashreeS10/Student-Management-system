@@ -1,80 +1,84 @@
 package com.example.student_management.controller;
 
-import com.example.student_management.entity.Student;
+import com.example.student_management.dto.StudentRequestDTO;
+import com.example.student_management.dto.StudentResponseDTO;
 import com.example.student_management.service.StudentService;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/students")
-
 public class StudentController {
 
     private final StudentService studentService;
 
+    // Constructor Injection
     public StudentController(StudentService studentService) {
         this.studentService = studentService;
     }
 
-    // Create
+    // Create Student
     @PostMapping
-    public ResponseEntity<Student> createStudent(
-            @Valid @RequestBody Student student) {
+    public ResponseEntity<StudentResponseDTO> createStudent(
+            @Valid @RequestBody StudentRequestDTO studentRequestDTO) {
 
-        Student savedStudent = studentService.saveStudent(student);
+        StudentResponseDTO savedStudent = studentService.saveStudent(studentRequestDTO);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(savedStudent);
     }
 
-    // Read All
+    // Get All Students
     @GetMapping
-    public ResponseEntity<List<Student>> getAllStudents() {
+    public ResponseEntity<List<StudentResponseDTO>> getAllStudents() {
 
         return ResponseEntity.ok(studentService.getAllStudents());
     }
 
-    // Read By Id
+    // Get Student By ID
     @GetMapping("/{id}")
-    public ResponseEntity<Student> getStudentById(
+    public ResponseEntity<StudentResponseDTO> getStudentById(
             @PathVariable int id) {
 
         return ResponseEntity.ok(
                 studentService.getStudentById(id));
     }
 
-    // Update
+    // Update Student
     @PutMapping("/{id}")
-    public ResponseEntity<Student> updateStudent(@PathVariable int id, @Valid @RequestBody Student student) {
+    public ResponseEntity<StudentResponseDTO> updateStudent(
+            @PathVariable int id,
+            @Valid @RequestBody StudentRequestDTO dto) {
 
         return ResponseEntity.ok(
-                studentService.updateStudent(id, student));
+                studentService.updateStudent(id, dto));
     }
 
-    // Delete
+    // Delete Student
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteStudent(@PathVariable int id) {
+    public ResponseEntity<String> deleteStudent(
+            @PathVariable int id) {
 
         studentService.deleteStudent(id);
 
-        return ResponseEntity.ok(
-                "Student deleted successfully");
+        return ResponseEntity.ok("Student deleted successfully");
     }
 
-    // Count
+    // Get Student Count
     @GetMapping("/count")
     public ResponseEntity<Long> getStudentCount() {
 
         return ResponseEntity.ok(studentService.getStudentCount());
     }
 
-    // Check Student Exists
+    // Check If Student Exists
     @GetMapping("/exists/{id}")
     public ResponseEntity<Boolean> studentExists(
             @PathVariable int id) {
@@ -83,9 +87,9 @@ public class StudentController {
                 studentService.studentExists(id));
     }
 
-    // Get Multiple Students
+    // Get Multiple Students By IDs
     @PostMapping("/multiple")
-    public ResponseEntity<List<Student>> getStudentsByIds(
+    public ResponseEntity<List<StudentResponseDTO>> getStudentsByIds(
             @RequestBody List<Integer> ids) {
 
         return ResponseEntity.ok(
